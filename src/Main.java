@@ -45,8 +45,8 @@ public class Main {
 
             System.out.println("Workload file : " + inputFile + " (" + processes.size() + " processes, RR quantum = " + quantum + ")");
             List<SimulationResult> results = new ArrayList<>();
-            for (int i = 0; i < schedulers.length; i++) {
-                SimulationResult result = schedulers[i].schedule(processes, config);
+            for (Scheduler scheduler : schedulers) {
+                SimulationResult result = scheduler.schedule(processes, config);
                 results.add(result);
                 ReportPrinter.printResult(result);
             }

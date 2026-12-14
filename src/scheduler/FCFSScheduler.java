@@ -14,16 +14,16 @@ public class FCFSScheduler implements Scheduler {
 
     @Override
     public SimulationResult schedule(List<PCB> processes, SchedulerConfig config) {
-        List<PCB> sorted = SchedulerUtils.sortByArrivalThenOrder(SchedulerUtils.copyProcesses(processes));
-        Queue<PCB> readyQueue = new ArrayDeque<>(); // FIFO queue preserves arrival then input order
-        List<PCB> completed = new ArrayList<>(sorted.size());
+        List<PCB> sorted = SchedulerUtils.prepareProcesses(processes);
+        Queue<PCB> readyQueue = new ArrayDeque<>(); // FIFO order by arrival
+        List<PCB> completed = new ArrayList<>();
         List<String> ticks = new ArrayList<>();
         int time = 0, nextArrival = 0;
         PCB current = null;
 
         while (completed.size() < sorted.size()) {
             nextArrival = SchedulerUtils.enqueueArrivals(sorted, nextArrival, time, readyQueue);
-            // Non-preemptive: only dispatch when CPU is free
+            // Non-preemptive: pick next process only when CPU is free
             if (current == null && !readyQueue.isEmpty()) {
                 current = readyQueue.poll();
             }
