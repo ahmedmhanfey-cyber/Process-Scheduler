@@ -7,12 +7,13 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Queue;
+import java.util.function.ToIntFunction;
 
 public final class SchedulerUtils {
     private SchedulerUtils() {}
 
-    // Deep-copy PCBs, reset runtime fields, and record original input order
-    public static List<PCB> copyProcesses(List<PCB> processes) {
+    // Deep-copy PCBs, reset runtime state, record input order, and sort by arrival time
+    public static List<PCB> prepareProcesses(List<PCB> processes) {
         if (processes == null || processes.isEmpty()) {
             throw new IllegalArgumentException("Process list must contain at least one process.");
         }
@@ -23,28 +24,18 @@ public final class SchedulerUtils {
             copy.setInputOrder(i);
             copies.add(copy);
         }
+        copies.sort(Comparator.comparingInt(PCB::getArrivalTime).thenComparingInt(PCB::getInputOrder));
         return copies;
     }
 
-    // Tie-breaker: earlier arrival time first, then original input order
-    public static int compareArrivalThenOrder(PCB a, PCB b) {
-        if (a.getArrivalTime() != b.getArrivalTime()) {
-            return Integer.compare(a.getArrivalTime(), b.getArrivalTime());
-        }
-        return Integer.compare(a.getInputOrder(), b.getInputOrder());
+    // Order ready queue by primary metric, tie-breaking by arrival time then input order
+    public static Comparator<PCB> orderBy(ToIntFunction<PCB> metric) {
+        return Comparator.comparingInt(metric)
+                .thenComparingInt(PCB::getArrivalTime)
+                .thenComparingInt(PCB::getInputOrder);
     }
 
-    public static List<PCB> sortByArrivalThenOrder(List<PCB> processes) {
-        List<PCB> sorted = new ArrayList<>(processes);
-        sorted.sort(new Comparator<PCB>() {
-            @Override
-            public int compare(PCB a, PCB b) {
-                return compareArrivalThenOrder(a, b);
-            }
-        });
-        return sorted;
-    }
-
+    // Add all processes arriving at the current tick to the ready queue
     public static int enqueueArrivals(List<PCB> sorted, int nextIndex, int time, Queue<PCB> readyQueue) {
         while (nextIndex < sorted.size() && sorted.get(nextIndex).getArrivalTime() == time) {
             readyQueue.offer(sorted.get(nextIndex));
@@ -53,7 +44,7 @@ public final class SchedulerUtils {
         return nextIndex;
     }
 
-    // Execute 1 clock tick: record IDLE or run current process and mark finishTime when done
+    // Run 1 clock tick: record IDLE or advance the current process (marks finishTime when done)
     public static PCB executeOneTick(PCB current, int time, List<String> ticks, List<PCB> completed) {
         if (current == null) {
             ticks.add("IDLE");
@@ -72,52 +63,14 @@ public final class SchedulerUtils {
         return current;
     }
 
-    // Merge consecutive ticks with the same label (PID or IDLE) into Gantt segments
-    public static List<GanttSegment> mergeGanttTicks(List<String> ticks) {
-        List<GanttSegment> segments = new ArrayList<>();
-        if (ticks == null || ticks.isEmpty()) return segments;
-
-        String currentLabel = ticks.get(0);
-        int start = 0;
-        for (int t = 1; t < ticks.size(); t++) {
-            if (!ticks.get(t).equals(currentLabel)) {
-                segments.add(new GanttSegment(start, t, currentLabel));
-                currentLabel = ticks.get(t);
-                start = t;
-            }
-        }
-        segments.add(new GanttSegment(start, ticks.size(), currentLabel));
-        return segments;
-    }
-
-    // Count switches between different processes (ignore initial dispatch and IDLE)
-    public static int countContextSwitches(List<GanttSegment> segments) {
-        int switches = 0;
-        String prevPid = null;
-        for (int i = 0; i < segments.size(); i++) {
-            GanttSegment seg = segments.get(i);
-            if (seg.isIdle()) continue;
-            if (prevPid != null && !prevPid.equals(seg.getLabel())) {
-                switches++;
-            }
-            prevPid = seg.getLabel();
-        }
-        return switches;
-    }
-
+    // Build final SimulationResult with per-process metrics, averages, Gantt chart, and context switches
     public static SimulationResult buildResult(String algorithmName, List<PCB> completed, List<String> ticks) {
         List<PCB> ordered = new ArrayList<>(completed);
-        ordered.sort(new Comparator<PCB>() {
-            @Override
-            public int compare(PCB a, PCB b) {
-                return Integer.compare(a.getInputOrder(), b.getInputOrder());
-            }
-        });
+        ordered.sort(Comparator.comparingInt(PCB::getInputOrder));
 
         long sumWait = 0, sumTat = 0, sumResp = 0;
         int totalElapsed = 0;
-        for (int i = 0; i < ordered.size(); i++) {
-            PCB p = ordered.get(i);
+        for (PCB p : ordered) {
             int tat = p.getFinishTime() - p.getArrivalTime();
             int wait = tat - p.getBurstTime();
             int resp = p.getStartTime() - p.getArrivalTime();
@@ -131,8 +84,8 @@ public final class SchedulerUtils {
         }
 
         int busyTime = 0;
-        for (int i = 0; i < ticks.size(); i++) {
-            if (!"IDLE".equals(ticks.get(i))) busyTime++;
+        for (String tick : ticks) {
+            if (!"IDLE".equals(tick)) busyTime++;
         }
 
         int n = ordered.size();
@@ -144,5 +97,35 @@ public final class SchedulerUtils {
                 algorithmName, ordered, gantt,
                 sumWait / (double) n, sumTat / (double) n, sumResp / (double) n,
                 util, throughput, countContextSwitches(gantt));
+    }
+
+    private static List<GanttSegment> mergeGanttTicks(List<String> ticks) {
+        List<GanttSegment> segments = new ArrayList<>();
+        if (ticks.isEmpty()) return segments;
+
+        String label = ticks.get(0);
+        int start = 0;
+        for (int t = 1; t < ticks.size(); t++) {
+            if (!ticks.get(t).equals(label)) {
+                segments.add(new GanttSegment(start, t, label));
+                label = ticks.get(t);
+                start = t;
+            }
+        }
+        segments.add(new GanttSegment(start, ticks.size(), label));
+        return segments;
+    }
+
+    private static int countContextSwitches(List<GanttSegment> segments) {
+        int switches = 0;
+        String prevPid = null;
+        for (GanttSegment seg : segments) {
+            if (seg.isIdle()) continue;
+            if (prevPid != null && !prevPid.equals(seg.getLabel())) {
+                switches++;
+            }
+            prevPid = seg.getLabel();
+        }
+        return switches;
     }
 }

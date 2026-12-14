@@ -26,8 +26,8 @@ public final class ReportPrinter {
 
         List<PCB> processes = result.getProcesses();
         int pidWidth = 4;
-        for (int i = 0; i < processes.size(); i++) {
-            pidWidth = Math.max(pidWidth, processes.get(i).getPid().length());
+        for (PCB p : processes) {
+            pidWidth = Math.max(pidWidth, p.getPid().length());
         }
 
         String headerFmt = "%-" + pidWidth + "s | %7s | %5s | %8s | %5s | %6s | %7s | %10s | %8s%n";
@@ -36,8 +36,7 @@ public final class ReportPrinter {
                 "PID", "Arrival", "Burst", "Priority", "Start", "Finish", "Waiting", "Turnaround", "Response");
         System.out.println("-".repeat(pidWidth + 78));
 
-        for (int i = 0; i < processes.size(); i++) {
-            PCB p = processes.get(i);
+        for (PCB p : processes) {
             System.out.printf(Locale.US, rowFmt,
                     p.getPid(), p.getArrivalTime(), p.getBurstTime(), p.getPriority(),
                     p.getStartTime(), p.getFinishTime(), p.getWaitingTime(), p.getTurnaroundTime(), p.getResponseTime());
@@ -60,8 +59,7 @@ public final class ReportPrinter {
         System.out.printf(Locale.US, "%-42s | %8s | %8s | %8s | %7s | %10s | %4s%n",
                 "Algorithm", "Avg Wait", "Avg TAT", "Avg Resp", "CPU %", "Throughput", "CS");
         System.out.println("----------------------------------------------------------------------------------------------------");
-        for (int i = 0; i < results.size(); i++) {
-            SimulationResult r = results.get(i);
+        for (SimulationResult r : results) {
             System.out.printf(Locale.US, "%-42s | %8.2f | %8.2f | %8.2f | %6.2f%% | %10.3f | %4d%n",
                     r.getAlgorithmName(), r.getAverageWaitingTime(), r.getAverageTurnaroundTime(),
                     r.getAverageResponseTime(), r.getCpuUtilization(), r.getThroughput(), r.getTotalContextSwitches());
