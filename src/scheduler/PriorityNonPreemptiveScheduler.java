@@ -4,7 +4,6 @@ import model.PCB;
 import model.SchedulerConfig;
 import model.SimulationResult;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.PriorityQueue;
 
@@ -14,25 +13,17 @@ public class PriorityNonPreemptiveScheduler implements Scheduler {
 
     @Override
     public SimulationResult schedule(List<PCB> processes, SchedulerConfig config) {
-        List<PCB> sorted = SchedulerUtils.sortByArrivalThenOrder(SchedulerUtils.copyProcesses(processes));
-        // Lower integer = higher priority; tie-break by arrivalTime then input order
-        PriorityQueue<PCB> readyQueue = new PriorityQueue<>(new Comparator<PCB>() {
-            @Override
-            public int compare(PCB a, PCB b) {
-                if (a.getPriority() != b.getPriority()) {
-                    return Integer.compare(a.getPriority(), b.getPriority());
-                }
-                return SchedulerUtils.compareArrivalThenOrder(a, b);
-            }
-        });
-        List<PCB> completed = new ArrayList<>(sorted.size());
+        List<PCB> sorted = SchedulerUtils.prepareProcesses(processes);
+        // Lower integer = higher priority
+        PriorityQueue<PCB> readyQueue = new PriorityQueue<>(SchedulerUtils.orderBy(PCB::getPriority));
+        List<PCB> completed = new ArrayList<>();
         List<String> ticks = new ArrayList<>();
         int time = 0, nextArrival = 0;
         PCB current = null;
 
         while (completed.size() < sorted.size()) {
             nextArrival = SchedulerUtils.enqueueArrivals(sorted, nextArrival, time, readyQueue);
-            // Non-preemptive: keep running until burst completes
+            // Non-preemptive: keep running until burst finishes
             if (current == null && !readyQueue.isEmpty()) {
                 current = readyQueue.poll();
             }
