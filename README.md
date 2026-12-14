@@ -17,12 +17,17 @@ Compile all source files into the `out/` directory:
 
 **Windows (PowerShell / Command Prompt):**
 ```powershell
-javac -d out -sourcepath src src\Main.java src\VerificationTest.java
+javac -d out -sourcepath src src\Main.java src\VerificationTest.java src\ui\SchedulerGUI.java
 ```
 
 **macOS / Linux:**
 ```bash
-javac -d out -sourcepath src src/Main.java src/VerificationTest.java
+javac -d out -sourcepath src src/Main.java src/VerificationTest.java src/ui/SchedulerGUI.java
+```
+
+Launch the Swing GUI (branch `ui`):
+```bash
+java -cp out ui.SchedulerGUI
 ```
 
 Run the automated verification suite (checks all expected sample values, scenarios, edge cases, and input validation):
