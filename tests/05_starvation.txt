@@ -1,0 +1,12 @@
+# Scenario 5: Starvation under Priority scheduling
+# P_LOW arrives early at t=1 with low priority (10), while high-priority
+# processes (priority 1) keep arriving continuously and overtake it.
+# PID    Arrival  Burst  Priority
+P1       0        3      2
+P_LOW    1        4      10
+P2       2        4      1
+P3       5        4      1
+P4       9        4      1
+P5       13       4      1
+P6       17       4      1
+P7       21       4      1

@@ -1,0 +1,8 @@
+# Scenario 3: Convoy effect (one long process followed by several short ones)
+# Exposes FCFS convoy delay vs SJF, SRT, and Round Robin
+# PID  Arrival  Burst  Priority
+P1     0        20     3
+P2     1        2      2
+P3     2        1      2
+P4     3        2      1
+P5     4        1      2

@@ -1,0 +1,7 @@
+# Scenario 2: All processes arrive at time 0
+# Exposes pure selection-rule behaviour without staggered arrival effects
+# PID  Arrival  Burst  Priority
+P1     0        10     3
+P2     0        2      4
+P3     0        6      1
+P4     0        4      2

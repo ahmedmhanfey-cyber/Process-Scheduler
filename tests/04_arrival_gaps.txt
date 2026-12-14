@@ -1,0 +1,7 @@
+# Scenario 4: Gaps between arrivals
+# Exposes IDLE CPU intervals and CPU utilization below 100%
+# PID  Arrival  Burst  Priority
+P1     2        4      2
+P2     10       3      1
+P3     11       2      3
+P4     20       5      2
